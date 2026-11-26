@@ -1,0 +1,836 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My AI</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: Arial, sans-serif;
+    }
+
+    body {
+      background: #0f0f0f;
+      color: white;
+      height: 100vh;
+      display: flex;
+      overflow: hidden;
+    }
+
+    /* SIDEBAR */
+    .sidebar {
+      width: 260px;
+      background: #171717;
+      border-right: 1px solid #2b2b2b;
+      padding: 15px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .logo {
+      font-size: 22px;
+      font-weight: bold;
+      margin-bottom: 20px;
+    }
+
+    .new-chat {
+      background: #2a2a2a;
+      border: none;
+      color: white;
+      padding: 13px;
+      border-radius: 10px;
+      cursor: pointer;
+      margin-bottom: 20px;
+    }
+
+    .new-chat:hover {
+      background: #383838;
+    }
+
+    .history {
+      color: #aaa;
+      font-size: 14px;
+      overflow-y: auto;
+    }
+
+    .history-item {
+      padding: 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      margin-bottom: 4px;
+    }
+
+    .history-item:hover {
+      background: #252525;
+    }
+
+    /* MAIN */
+    .main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .topbar {
+      height: 60px;
+      border-bottom: 1px solid #2b2b2b;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 20px;
+    }
+
+    .model-select {
+      background: #222;
+      color: white;
+      border: 1px solid #444;
+      padding: 9px 12px;
+      border-radius: 8px;
+    }
+
+    /* CHAT */
+    .chat {
+      flex: 1;
+      overflow-y: auto;
+      padding: 25px;
+    }
+
+    .message {
+      max-width: 850px;
+      margin: 0 auto 25px;
+      line-height: 1.6;
+    }
+
+    .user {
+      background: #242424;
+      padding: 14px;
+      border-radius: 12px;
+    }
+
+    .assistant {
+      padding: 10px 5px;
+    }
+
+    .role {
+      font-weight: bold;
+      margin-bottom: 5px;
+    }
+
+    /* IMAGE RESULT */
+    .generated-image {
+      max-width: 100%;
+      border-radius: 15px;
+      margin-top: 12px;
+      box-shadow: 0 5px 30px rgba(0,0,0,.4);
+    }
+
+    /* INPUT */
+    .input-area {
+      padding: 15px;
+      border-top: 1px solid #2b2b2b;
+    }
+
+    .input-box {
+      max-width: 900px;
+      margin: auto;
+      background: #202020;
+      border: 1px solid #444;
+      border-radius: 15px;
+      padding: 10px;
+    }
+
+    textarea {
+      width: 100%;
+      resize: none;
+      border: none;
+      outline: none;
+      background: transparent;
+      color: white;
+      min-height: 45px;
+      max-height: 150px;
+      font-size: 16px;
+    }
+
+    .buttons {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 8px;
+    }
+
+    .left-buttons,
+    .right-buttons {
+      display: flex;
+      gap: 7px;
+    }
+
+    button {
+      cursor: pointer;
+    }
+
+    .tool {
+      background: #303030;
+      color: white;
+      border: none;
+      padding: 9px 12px;
+      border-radius: 8px;
+    }
+
+    .tool:hover {
+      background: #414141;
+    }
+
+    .send {
+      background: white;
+      color: black;
+      border: none;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      font-size: 18px;
+    }
+
+    .send:hover {
+      background: #ddd;
+    }
+
+    /* MOBILE */
+    @media(max-width:700px) {
+      .sidebar {
+        display: none;
+      }
+
+      .chat {
+        padding: 15px;
+      }
+
+      .topbar {
+        padding: 0 12px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+
+    <div class="logo">🤖 My AI</div>
+
+    <button class="new-chat" onclick="newChat()">
+      + New Chat
+    </button>
+
+    <div class="history" id="history">
+      <div class="history-item">Welcome to My AI</div>
+    </div>
+
+  </aside>
+
+
+  <!-- MAIN -->
+  <main class="main">
+
+    <header class="topbar">
+
+      <strong>My AI</strong>
+
+      <select id="model" class="model-select">
+        <option value="openai">GPT-4</option>
+        <option value="gemini">Gemini</option>
+        <option value="image">Image Generator</option>
+      </select>
+
+    </header>
+
+
+    <!-- CHAT -->
+    <section class="chat" id="chat">
+
+      <div class="message assistant">
+
+        <div class="role">My AI</div>
+
+        <div>
+          Hello! 👋<br><br>
+          I can chat, answer questions, and generate images.
+        </div>
+
+      </div>
+
+    </section>
+
+
+    <!-- INPUT -->
+    <section class="input-area">
+
+      <div class="input-box">
+
+        <textarea
+          id="prompt"
+          placeholder="Message My AI..."
+          onkeydown="handleKey(event)"
+        ></textarea>
+
+        <div class="buttons">
+
+          <div class="left-buttons">
+
+            <button class="tool" onclick="setImageMode()">
+              🖼️ Image
+            </button>
+
+            <button class="tool" onclick="clearChat()">
+              🗑️ Clear
+            </button>
+
+          </div>
+
+          <div class="right-buttons">
+
+            <button class="send" onclick="sendMessage()">
+              ↑
+            </button>
+
+          </div>
+
+        </div>
+
+      </div>
+
+    </section>
+
+  </main>
+
+
+<script>
+
+  /*
+  =====================================================
+  CONFIGURATION
+  =====================================================
+
+  DO NOT publish real API keys inside this file.
+
+  For testing only, you could temporarily put your keys
+  here, but a backend is strongly recommended.
+  */
+
+  const CONFIG = {
+
+    OPENAI_API_KEY: "",
+
+    GEMINI_API_KEY: ""
+
+  };
+
+
+  /*
+  =====================================================
+  ELEMENTS
+  =====================================================
+  */
+
+  const chat = document.getElementById("chat");
+  const promptBox = document.getElementById("prompt");
+  const modelSelect = document.getElementById("model");
+
+
+  /*
+  =====================================================
+  ENTER KEY
+  =====================================================
+  */
+
+  function handleKey(event) {
+
+    if (event.key === "Enter" && !event.shiftKey) {
+
+      event.preventDefault();
+
+      sendMessage();
+
+    }
+
+  }
+
+
+  /*
+  =====================================================
+  ADD MESSAGE
+  =====================================================
+  */
+
+  function addMessage(text, type) {
+
+    const div = document.createElement("div");
+
+    div.className = "message " + type;
+
+    const role =
+      type === "user"
+      ? "You"
+      : "My AI";
+
+    div.innerHTML = `
+      <div class="role">${role}</div>
+      <div>${escapeHTML(text).replace(/\n/g, "<br>")}</div>
+    `;
+
+    chat.appendChild(div);
+
+    chat.scrollTop = chat.scrollHeight;
+
+    return div;
+
+  }
+
+
+  /*
+  =====================================================
+  SEND MESSAGE
+  =====================================================
+  */
+
+  async function sendMessage() {
+
+    const prompt = promptBox.value.trim();
+
+    if (!prompt) return;
+
+    addMessage(prompt, "user");
+
+    promptBox.value = "";
+
+    const model = modelSelect.value;
+
+    const loading = addMessage("Thinking...", "assistant");
+
+
+    try {
+
+      if (model === "image") {
+
+        loading.remove();
+
+        await generateImage(prompt);
+
+        return;
+
+      }
+
+
+      let answer;
+
+
+      if (model === "openai") {
+
+        answer = await askOpenAI(prompt);
+
+      }
+
+      else if (model === "gemini") {
+
+        answer = await askGemini(prompt);
+
+      }
+
+
+      loading.innerHTML = `
+        <div class="role">My AI</div>
+        <div>${formatAnswer(answer)}</div>
+      `;
+
+    }
+
+    catch(error) {
+
+      loading.innerHTML = `
+        <div class="role">My AI</div>
+        <div style="color:#ff7777">
+          Error: ${escapeHTML(error.message)}
+        </div>
+      `;
+
+    }
+
+  }
+
+
+  /*
+  =====================================================
+  OPENAI
+  =====================================================
+  */
+
+  async function askOpenAI(prompt) {
+
+    if (!CONFIG.OPENAI_API_KEY) {
+
+      throw new Error(
+        "OpenAI API key is not configured."
+      );
+
+    }
+
+
+    const response = await fetch(
+      "https://api.openai.com/v1/chat/completions",
+      {
+
+        method: "POST",
+
+        headers: {
+
+          "Content-Type": "application/json",
+
+          "Authorization":
+            "Bearer " + CONFIG.OPENAI_API_KEY
+
+        },
+
+        body: JSON.stringify({
+
+          model: "gpt-4",
+
+          messages: [
+
+            {
+              role: "system",
+              content:
+                "You are a helpful AI assistant."
+            },
+
+            {
+              role: "user",
+              content: prompt
+            }
+
+          ]
+
+        })
+
+      }
+    );
+
+
+    if (!response.ok) {
+
+      throw new Error(
+        "OpenAI request failed."
+      );
+
+    }
+
+
+    const data = await response.json();
+
+    return data.choices[0].message.content;
+
+  }
+
+
+  /*
+  =====================================================
+  GEMINI
+  =====================================================
+  */
+
+  async function askGemini(prompt) {
+
+    if (!CONFIG.GEMINI_API_KEY) {
+
+      throw new Error(
+        "Gemini API key is not configured."
+      );
+
+    }
+
+
+    const url =
+      "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key="
+      + CONFIG.GEMINI_API_KEY;
+
+
+    const response = await fetch(url, {
+
+      method: "POST",
+
+      headers: {
+
+        "Content-Type":
+          "application/json"
+
+      },
+
+      body: JSON.stringify({
+
+        contents: [
+
+          {
+
+            parts: [
+
+              {
+                text: prompt
+              }
+
+            ]
+
+          }
+
+        ]
+
+      })
+
+    });
+
+
+    if (!response.ok) {
+
+      throw new Error(
+        "Gemini request failed."
+      );
+
+    }
+
+
+    const data = await response.json();
+
+
+    return data
+      .candidates[0]
+      .content
+      .parts[0]
+      .text;
+
+  }
+
+
+  /*
+  =====================================================
+  IMAGE GENERATION
+  =====================================================
+  */
+
+  async function generateImage(prompt) {
+
+    if (!CONFIG.OPENAI_API_KEY) {
+
+      addMessage(
+        "Image generation requires an image-generation API connected to the app.",
+        "assistant"
+      );
+
+      return;
+
+    }
+
+
+    const response = await fetch(
+      "https://api.openai.com/v1/images/generations",
+      {
+
+        method: "POST",
+
+        headers: {
+
+          "Content-Type":
+            "application/json",
+
+          "Authorization":
+            "Bearer " + CONFIG.OPENAI_API_KEY
+
+        },
+
+        body: JSON.stringify({
+
+          model: "gpt-image-1",
+
+          prompt: prompt,
+
+          size: "1024x1024",
+
+          n: 1
+
+        })
+
+      }
+    );
+
+
+    if (!response.ok) {
+
+      throw new Error(
+        "Image generation failed."
+      );
+
+    }
+
+
+    const data = await response.json();
+
+
+    const imageData = data.data[0];
+
+
+    const container =
+      document.createElement("div");
+
+    container.className =
+      "message assistant";
+
+
+    /*
+      Depending on the API response format,
+      the image may be returned as base64.
+    */
+
+    if (imageData.b64_json) {
+
+      container.innerHTML = `
+
+        <div class="role">
+          My AI
+        </div>
+
+        <img
+          class="generated-image"
+          src="data:image/png;base64,${imageData.b64_json}"
+        >
+
+      `;
+
+    }
+
+    else if (imageData.url) {
+
+      container.innerHTML = `
+
+        <div class="role">
+          My AI
+        </div>
+
+        <img
+          class="generated-image"
+          src="${imageData.url}"
+        >
+
+      `;
+
+    }
+
+
+    chat.appendChild(container);
+
+    chat.scrollTop = chat.scrollHeight;
+
+  }
+
+
+  /*
+  =====================================================
+  IMAGE MODE
+  =====================================================
+  */
+
+  function setImageMode() {
+
+    modelSelect.value = "image";
+
+    promptBox.placeholder =
+      "Describe the image you want...";
+
+    promptBox.focus();
+
+  }
+
+
+  /*
+  =====================================================
+  NEW CHAT
+  =====================================================
+  */
+
+  function newChat() {
+
+    chat.innerHTML = `
+
+      <div class="message assistant">
+
+        <div class="role">
+          My AI
+        </div>
+
+        <div>
+          New conversation started.
+        </div>
+
+      </div>
+
+    `;
+
+  }
+
+
+  /*
+  =====================================================
+  CLEAR
+  =====================================================
+  */
+
+  function clearChat() {
+
+    chat.innerHTML = "";
+
+  }
+
+
+  /*
+  =====================================================
+  ESCAPE HTML
+  =====================================================
+  */
+
+  function escapeHTML(text) {
+
+    const div =
+      document.createElement("div");
+
+    div.textContent = text;
+
+    return div.innerHTML;
+
+  }
+
+
+  /*
+  =====================================================
+  BASIC MARKDOWN-LIKE FORMATTING
+  =====================================================
+  */
+
+  function formatAnswer(text) {
+
+    return escapeHTML(text)
+
+      .replace(/\*\*(.*?)\*\*/g,
+        "<strong>$1</strong>")
+
+      .replace(/`(.*?)`/g,
+        "<code>$1</code>")
+
+      .replace(/\n/g, "<br>");
+
+  }
+
+</script>
+
+</body>
+</html>
